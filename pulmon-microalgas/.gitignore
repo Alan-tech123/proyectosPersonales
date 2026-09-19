@@ -1,0 +1,22 @@
+# Configuración local con credenciales
+firmware/pulmon-esp32/src/config.h
+
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Datos y salidas de análisis (los de ejemplo sí se versionan)
+analisis/salidas/
+analisis/datos/*.csv
+!analisis/datos/ejemplo.csv
+
+# Sistema
+.DS_Store
