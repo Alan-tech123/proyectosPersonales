@@ -63,7 +63,7 @@ limpia mejor, no se raya y no se degrada con el UV si lo pones al sol.
 | 19 | **Sensor de CO₂** | SCD41 o SCD40 (I²C) — **con compensación de altitud** | $650–1,200 | Mercado Libre, UNIT Electronics |
 | 19b | *Alternativa* | [SCD30 en UNIT Electronics](https://uelectronics.com/producto/scd30-co2-sensor-de-calidad-del-aire/) | $900–1,300 | UNIT Electronics |
 | 19c | *Evitar en GDL* | MH-Z19C — más barato ($450–650) pero **sin compensación de presión** | — | ver nota ⚠ abajo |
-| 20 | Segundo sensor de CO₂ | Opcional, para medir entrada/salida del burbujeo | mismo | — |
+| 20 | Segundo sensor de CO₂ | Opcional: mide entrada contra salida del burbujeo. **Requiere trampa de agua (#27)** | $650–1,200 | Mismos proveedores que #19 |
 | 21 | DS18B20 sumergible | Sonda de acero + resistencia de 4.7 kΩ | $70–150 | UNIT, HeTPro, Mercado Libre |
 | 22 | BH1750 | Luxómetro I²C, para registrar la luz recibida | $70–150 | UNIT, HeTPro |
 | 23 | Módulo microSD + tarjeta | 8–16 GB clase 10 | $120–250 | UNIT, HeTPro, Steren |
