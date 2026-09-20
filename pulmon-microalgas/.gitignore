@@ -16,7 +16,7 @@ venv/
 # Datos y salidas de análisis (los de ejemplo sí se versionan)
 analisis/salidas/
 analisis/datos/*.csv
-!analisis/datos/ejemplo.csv
+!analisis/datos/ejemplo*.csv
 
 # Sistema
 .DS_Store

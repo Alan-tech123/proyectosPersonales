@@ -1,0 +1,9 @@
+# analizar_log.py NO tiene dependencias obligatorias: corre con la biblioteca
+# estándar de Python 3.8 o superior.
+#
+# matplotlib es opcional y solo cambia el formato de las gráficas (PNG en vez
+# del SVG que el script genera por su cuenta).
+#
+#   pip install -r requirements.txt
+#
+matplotlib>=3.5 ; python_version >= "3.8"
