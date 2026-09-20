@@ -55,10 +55,14 @@ desperdiciar la anterior.
 
 | Fase | Qué es | Costo estimado (MXN) | Estado |
 |---|---|---|---|
-| **F0** | 5 L de cultivo vivo, operación manual, sin código | $1,200–1,800 (austera ~$950) | Documentada |
-| **F1** | ESP32 + CO₂ + temperatura + luz, registro a microSD y dashboard | +$1,300–2,000 | Firmware listo |
-| **F2** | Relés de luz, bomba y calentador con enclavamientos | +$800–1,400 | Firmware listo |
-| **F3** | Columna de 20–40 L al sol | +$1,500–3,000 | Documentada |
+| **F0-A** | 5 L de cultivo vivo, operación manual, sin código | $1,150–1,550 (austera ~$950) | Documentada |
+| **F0-B** | Calentador, medidor de pH y báscula: lo que la hace medible | +$800–1,500 | Documentada |
+| **F1** | ESP32 + CO₂ + temperatura + luz, registro a microSD y dashboard | +$1,500–2,800 | Firmware escrito |
+| **F2** | Relés de luz, bomba y calentador con enclavamientos | +$1,100–2,250 | Firmware escrito, lógica probada |
+| **F3** | Columna de 20–40 L al sol | +$2,000–4,250 | Documentada |
+
+Proyecto completo: **$6,500–12,350 MXN**. El desglose pieza por pieza está en
+[`docs/03-materiales-guadalajara.md`](docs/03-materiales-guadalajara.md).
 
 **F0 es el filtro real del proyecto.** Mantener espirulina viva tres semanas seguidas es lo que
 hace fracasar la mayoría de los intentos caseros. No instrumentes un cultivo que se va a morir:
@@ -81,6 +85,11 @@ gana primero las tres semanas.
    tabla de fallas.
 7. [`docs/06-protocolo-medicion-co2.md`](docs/06-protocolo-medicion-co2.md) — cómo medir sin
    engañarte.
+8. [`firmware/pulmon-esp32/README.md`](firmware/pulmon-esp32/README.md) y
+   [`hardware/conexiones.md`](hardware/conexiones.md) — la electrónica, cuando el cultivo ya lleve
+   tres semanas vivo.
+9. [`docs/02-diseno-f3-columna-20L.md`](docs/02-diseno-f3-columna-20L.md) — la columna al sol, que
+   es donde el aparato por fin captura más de lo que gasta.
 
 ---
 
@@ -90,6 +99,16 @@ gana primero las tres semanas.
     firmware/     Firmware ESP32 (PlatformIO): sensores, control, registro, dashboard web
     analisis/     Script de Python que convierte los CSV en g CO₂/día y gráficas
     hardware/     Pinout, diagrama de conexiones y cableado de 127 V
+
+## Qué está verificado y qué no
+
+| Qué | Estado |
+|---|---|
+| Lógica de control del firmware | **49 pruebas pasan** (`make -C firmware/pulmon-esp32/test/test_control`) |
+| Script de análisis | **Verificado**: recupera 1.61 g CO₂/día contra 1.60 real en datos sintéticos (0.6 % de error) |
+| Dashboard | **Renderizado y revisado** en tema claro y oscuro, paleta validada |
+| Compilación del firmware para ESP32 | **Sin verificar**: requiere PlatformIO y el toolchain Xtensa |
+| Todo lo físico | **Sin verificar**: son números calculados, no medidos. Medirlos es el punto del proyecto |
 
 ---
 

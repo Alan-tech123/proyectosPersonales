@@ -1,0 +1,78 @@
+// Configuración local del pulmón de microalgas.
+//
+//   cp src/config.h.example src/config.h
+//
+// config.h está en .gitignore: aquí van credenciales y calibraciones propias
+// de tu equipo, y no deben acabar en el repositorio.
+
+#ifndef PULMON_CONFIG_H
+#define PULMON_CONFIG_H
+
+// --- Red ------------------------------------------------------------------
+// El WiFi es SOLO telemetría. La lógica de control corre local: quedarse sin
+// red nunca apaga el calentador ni la bomba.
+#define WIFI_SSID     "tu-red"
+#define WIFI_PASSWORD "tu-contrasena"
+#define NOMBRE_MDNS   "pulmon"   // luego entras a http://pulmon.local
+
+// Zona horaria de Guadalajara (UTC-6, sin horario de verano desde 2022).
+#define ZONA_HORARIA "CST6"
+#define SERVIDOR_NTP "pool.ntp.org"
+
+// --- Altitud --------------------------------------------------------------
+// Guadalajara: 1,566 m. El SCD4x necesita este dato o lee sistemáticamente
+// bajo, porque mide absorción óptica y a 83.9 kPa hay menos moléculas por
+// litro. Ver docs/00-fisica-y-expectativas.md §2.
+#define ALTITUD_METROS 1566
+
+// --- Pines ----------------------------------------------------------------
+// Dos buses I2C por hardware: el SCD4x tiene dirección fija 0x62 y no caben
+// dos en el mismo bus sin multiplexor. Ver hardware/conexiones.md.
+#define PIN_I2C0_SDA 21   // SCD4x de entrada (aire del cuarto) + BH1750
+#define PIN_I2C0_SCL 22
+#define PIN_I2C1_SDA 32   // SCD4x de salida (tras el burbujeo), opcional
+#define PIN_I2C1_SCL 33
+
+#define PIN_DS18B20  4    // sonda sumergible, con resistencia de 4.7k a 3.3V
+#define PIN_PH_ADC   34   // entrada analógica, solo lectura (sin pull-up)
+
+#define PIN_RELE_LUZ        25
+#define PIN_RELE_BOMBA      26
+#define PIN_RELE_CALENTADOR 27
+
+// Casi todos los módulos de relé chinos son activos en bajo: el pin en LOW
+// cierra el contacto. Si el tuyo es al revés, cambia esto a false.
+#define RELES_ACTIVO_BAJO true
+
+#define PIN_SD_CS 5       // microSD por SPI (SCK 18, MISO 19, MOSI 23)
+
+// --- Segundo sensor de CO2 ------------------------------------------------
+// true solo si ya instalaste el sensor de salida CON su trampa de agua.
+// Sin trampa, el gas saturado y el aerosol alcalino lo arruinan en días.
+#define USAR_CO2_SALIDA false
+
+// --- Calibración del pH ---------------------------------------------------
+// Procedimiento: mete la sonda en buffer 7.00, anota los milivolts que
+// reporta el monitor serie; repite en buffer 4.00. Entonces:
+//
+//   PH_MV_EN_7        = milivolts leídos en el buffer 7.00
+//   PH_MV_POR_UNIDAD  = (mv_en_4 - mv_en_7) / 3.0
+//
+// Recalíbralo cada semana: en medio alcalino con 20 g/L de sales, una sonda
+// E-201-C deriva rápido. El firmware trata el pH como indicativo, nunca como
+// base para dosificar nada. Ver docs/03-materiales-guadalajara.md.
+#define PH_MV_EN_7       1500.0f
+#define PH_MV_POR_UNIDAD -59.2f
+
+// --- Consignas ------------------------------------------------------------
+// Los valores por defecto están en control.cpp (config_por_defecto).
+// Descomenta para sobrescribir alguno.
+// #define TEMP_CONSIGNA_C 32.0f
+// #define LUZ_ENCIENDE_MIN (6 * 60)
+// #define LUZ_APAGA_MIN    (22 * 60)
+
+// --- Registro -------------------------------------------------------------
+#define INTERVALO_REGISTRO_MS 60000UL   // un renglón por minuto
+#define ARCHIVO_REGISTRO "/pulmon.csv"
+
+#endif  // PULMON_CONFIG_H

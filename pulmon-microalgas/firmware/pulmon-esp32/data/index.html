@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulmón de microalgas</title>
+<style>
+  /* Paleta validada: azul y naranja pasan las seis verificaciones de
+     contraste y de visión con deficiencia de color en ambos modos. */
+  :root {
+    color-scheme: light;
+    --plano:      #f9f9f7;
+    --superficie: #fcfcfb;
+    --tinta:      #0b0b0b;
+    --tinta-2:    #52514e;
+    --tinta-3:    #898781;
+    --rejilla:    #e1e0d9;
+    --eje:        #c3c2b7;
+    --borde:      rgba(11,11,11,0.10);
+    --serie-co2:  #2a78d6;
+    --serie-temp: #eb6834;
+    --bien:       #0ca30c;
+    --aviso:      #fab219;
+    --grave:      #ec835a;
+    --critico:    #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --plano:      #0d0d0d;
+      --superficie: #1a1a19;
+      --tinta:      #ffffff;
+      --tinta-2:    #c3c2b7;
+      --tinta-3:    #898781;
+      --rejilla:    #2c2c2a;
+      --eje:        #383835;
+      --borde:      rgba(255,255,255,0.10);
+      --serie-co2:  #3987e5;
+      --serie-temp: #d95926;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --plano: #0d0d0d; --superficie: #1a1a19; --tinta: #ffffff;
+    --tinta-2: #c3c2b7; --tinta-3: #898781; --rejilla: #2c2c2a;
+    --eje: #383835; --borde: rgba(255,255,255,0.10);
+    --serie-co2: #3987e5; --serie-temp: #d95926;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px 16px 40px;
+    background: var(--plano); color: var(--tinta);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 15px; line-height: 1.5;
+  }
+  .envoltura { max-width: 900px; margin: 0 auto; }
+
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline;
+           justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  .sub { color: var(--tinta-2); font-size: 13px; margin: 2px 0 0; }
+
+  /* El estado nunca se comunica solo con color: siempre icono + texto. */
+  .estado { display: inline-flex; align-items: center; gap: 7px;
+            border: 1px solid var(--borde); border-radius: 999px;
+            padding: 5px 13px 5px 10px; background: var(--superficie);
+            font-size: 13px; font-weight: 600; }
+  .estado .punto { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+
+  .tarjetas { display: grid; gap: 10px; margin-bottom: 22px;
+              grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+  .tarjeta { background: var(--superficie); border: 1px solid var(--borde);
+             border-radius: 10px; padding: 12px 14px; }
+  .tarjeta .rotulo { font-size: 11px; text-transform: uppercase;
+                     letter-spacing: 0.06em; color: var(--tinta-3);
+                     font-weight: 600; }
+  .tarjeta .cifra { font-size: 27px; font-weight: 640; margin-top: 3px;
+                    letter-spacing: -0.02em; }
+  .tarjeta .unidad { font-size: 14px; font-weight: 500; color: var(--tinta-2);
+                     margin-left: 3px; }
+  .tarjeta .nota { font-size: 11px; color: var(--tinta-3); margin-top: 1px;
+                   min-height: 15px; }
+  .invalido .cifra { color: var(--tinta-3); }
+
+  .reles { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .rele { display: inline-flex; align-items: center; gap: 7px;
+          background: var(--superficie); border: 1px solid var(--borde);
+          border-radius: 8px; padding: 7px 12px; font-size: 13px;
+          font-weight: 550; }
+  .rele .marca { font-size: 13px; width: 14px; text-align: center; flex: none; }
+
+  .grafica { background: var(--superficie); border: 1px solid var(--borde);
+             border-radius: 10px; padding: 14px 14px 8px; margin-bottom: 14px; }
+  .grafica h2 { font-size: 14px; margin: 0 0 2px; font-weight: 620; }
+  .grafica .ayuda { font-size: 12px; color: var(--tinta-3); margin: 0 0 8px; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .rejilla { stroke: var(--rejilla); stroke-width: 1; }
+  .eje { stroke: var(--eje); stroke-width: 1; }
+  .marca-eje { fill: var(--tinta-3); font-size: 10px;
+               font-variant-numeric: tabular-nums; }
+  .trazo { fill: none; stroke-width: 2; stroke-linejoin: round;
+           stroke-linecap: round; }
+  .fin { stroke: var(--superficie); stroke-width: 2; }
+  .etiqueta-fin { font-size: 11px; font-weight: 620; fill: var(--tinta);
+                  font-variant-numeric: tabular-nums; }
+
+  footer { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+           margin-top: 22px; padding-top: 16px;
+           border-top: 1px solid var(--borde);
+           font-size: 12.5px; color: var(--tinta-2); }
+  a { color: var(--serie-co2); }
+  button { font: inherit; font-size: 13px; font-weight: 550; cursor: pointer;
+           background: var(--superficie); color: var(--tinta);
+           border: 1px solid var(--borde); border-radius: 7px;
+           padding: 6px 13px; }
+  button:hover { border-color: var(--tinta-3); }
+
+  .aviso-conexion { background: var(--superficie); border: 1px solid var(--critico);
+                    border-radius: 8px; padding: 10px 14px; margin-bottom: 16px;
+                    font-size: 13.5px; display: none; }
+  .aviso-conexion.visible { display: block; }
+</style>
+</head>
+<body>
+<div class="envoltura">
+
+  <header>
+    <div>
+      <h1>Pulmón de microalgas</h1>
+      <p class="sub">Espirulina · reactor de 4.5 L · Guadalajara</p>
+    </div>
+    <div class="estado" id="estado">
+      <span class="punto" id="estado-punto" style="background:var(--tinta-3)"></span>
+      <span id="estado-texto">Conectando…</span>
+    </div>
+  </header>
+
+  <div class="aviso-conexion" id="aviso">
+    Sin respuesta del reactor. El control sigue corriendo local en el ESP32;
+    lo que falla es esta página.
+  </div>
+
+  <div class="tarjetas" id="tarjetas"></div>
+  <div class="reles" id="reles"></div>
+
+  <div class="grafica">
+    <h2>CO₂ del cuarto</h2>
+    <p class="ayuda">Últimos 10 minutos · partes por millón</p>
+    <div id="gr-co2"></div>
+  </div>
+
+  <div class="grafica">
+    <h2>Temperatura del cultivo</h2>
+    <p class="ayuda">Últimos 10 minutos · grados Celsius · óptimo 32–35</p>
+    <div id="gr-temp"></div>
+  </div>
+
+  <footer>
+    <span id="pie-uptime">—</span>
+    <span id="pie-registro">—</span>
+    <span id="pie-wifi">—</span>
+    <a href="/api/history.csv" download>Descargar bitácora CSV</a>
+    <button id="btn-tema" type="button">Cambiar tema</button>
+    <button id="btn-mant" type="button">Modo mantenimiento</button>
+  </footer>
+
+</div>
+
+<script>
+"use strict";
+
+// Dos series en DOS gráficas separadas, nunca un doble eje: ppm y °C no
+// comparten escala y superponerlos haría que la comparación visual mienta.
+const MAX_PUNTOS = 120;        // 120 × 5 s = 10 minutos
+const INTERVALO_MS = 5000;
+
+const historial = { co2: [], temp: [] };
+let fallos = 0;
+
+const $ = (id) => document.getElementById(id);
+const nf = (v, d) => (v === null || v === undefined || Number.isNaN(v))
+  ? "—" : Number(v).toFixed(d);
+
+// --- Gráfica de línea, SVG puro (el ESP32 no tiene internet para un CDN) ---
+function dibujarLinea(contenedor, puntos, color, decimales, sufijo) {
+  const W = 640, H = 170, mI = 44, mD = 84, mA = 12, mB = 22;
+  const pw = W - mI - mD, ph = H - mA - mB;
+
+  if (puntos.length < 2) {
+    contenedor.innerHTML =
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' +
+      '<text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle" ' +
+      'class="marca-eje">Juntando datos…</text></svg>';
+    return;
+  }
+
+  let min = Math.min(...puntos), max = Math.max(...puntos);
+  if (max - min < 1e-6) { min -= 1; max += 1; }
+  const pad = (max - min) * 0.15;
+  min -= pad; max += pad;
+
+  const px = (i) => mI + (i / (puntos.length - 1)) * pw;
+  const py = (v) => mA + ph - ((v - min) / (max - min)) * ph;
+
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" ' +
+          'aria-label="serie temporal">';
+
+  // Rejilla recesiva: tres líneas, sin marco ni sombreado.
+  for (let i = 0; i < 3; i++) {
+    const v = min + (max - min) * (i / 2);
+    const y = py(v);
+    s += '<line class="rejilla" x1="' + mI + '" y1="' + y + '" x2="' +
+         (mI + pw) + '" y2="' + y + '"/>';
+    s += '<text class="marca-eje" x="' + (mI - 7) + '" y="' + (y + 3.5) +
+         '" text-anchor="end">' + v.toFixed(decimales) + '</text>';
+  }
+  s += '<line class="eje" x1="' + mI + '" y1="' + (mA + ph) + '" x2="' +
+       (mI + pw) + '" y2="' + (mA + ph) + '"/>';
+  s += '<text class="marca-eje" x="' + mI + '" y="' + (H - 6) + '">hace 10 min</text>';
+  s += '<text class="marca-eje" x="' + (mI + pw) + '" y="' + (H - 6) +
+       '" text-anchor="end">ahora</text>';
+
+  let d = "";
+  puntos.forEach((v, i) => { d += (i === 0 ? "M" : "L") + px(i) + " " + py(v); });
+  s += '<path class="trazo" d="' + d + '" stroke="' + color + '"/>';
+
+  // Extremo redondeado y etiqueta directa del último valor: la identidad de la
+  // serie no queda solo en el color.
+  const ux = px(puntos.length - 1), uy = py(puntos[puntos.length - 1]);
+  s += '<circle class="fin" cx="' + ux + '" cy="' + uy + '" r="4" fill="' + color + '"/>';
+  s += '<text class="etiqueta-fin" x="' + (ux + 9) + '" y="' + (uy + 4) + '">' +
+       puntos[puntos.length - 1].toFixed(decimales) + sufijo + '</text>';
+
+  // Capa de interacción: cursor vertical con el valor bajo el puntero.
+  s += '<g id="capa-hover" style="pointer-events:none;opacity:0">' +
+       '<line class="eje" y1="' + mA + '" y2="' + (mA + ph) + '"/>' +
+       '<circle r="4.5" fill="' + color + '" class="fin"/>' +
+       '<text class="etiqueta-fin" text-anchor="middle"></text></g>';
+  s += '<rect x="' + mI + '" y="' + mA + '" width="' + pw + '" height="' + ph +
+       '" fill="transparent" id="zona-hover" style="cursor:crosshair"/>';
+  s += '</svg>';
+  contenedor.innerHTML = s;
+
+  const capa = contenedor.querySelector("#capa-hover");
+  const zona = contenedor.querySelector("#zona-hover");
+  const svg = contenedor.querySelector("svg");
+  zona.addEventListener("pointermove", (ev) => {
+    const caja = svg.getBoundingClientRect();
+    const x = (ev.clientX - caja.left) * (W / caja.width);
+    let i = Math.round(((x - mI) / pw) * (puntos.length - 1));
+    i = Math.max(0, Math.min(puntos.length - 1, i));
+    const cx = px(i), cy = py(puntos[i]);
+    capa.querySelector("line").setAttribute("x1", cx);
+    capa.querySelector("line").setAttribute("x2", cx);
+    const c = capa.querySelector("circle");
+    c.setAttribute("cx", cx); c.setAttribute("cy", cy);
+    const t = capa.querySelector("text");
+    t.setAttribute("x", Math.max(mI + 18, Math.min(mI + pw - 18, cx)));
+    t.setAttribute("y", cy - 11);
+    t.textContent = puntos[i].toFixed(decimales) + sufijo;
+    capa.style.opacity = "1";
+  });
+  zona.addEventListener("pointerleave", () => { capa.style.opacity = "0"; });
+}
+
+// --- Tarjetas de valor actual ---
+function tarjeta(rotulo, lectura, decimales, unidad, nota) {
+  const ok = lectura && lectura.ok;
+  const valor = ok ? Number(lectura.v).toFixed(decimales) : "—";
+  const pie = ok ? (nota || "") : "sensor sin lectura";
+  return '<div class="tarjeta' + (ok ? "" : " invalido") + '">' +
+         '<div class="rotulo">' + rotulo + '</div>' +
+         '<div class="cifra">' + valor +
+         (ok && unidad ? '<span class="unidad">' + unidad + '</span>' : '') +
+         '</div><div class="nota">' + pie + '</div></div>';
+}
+
+function notaTemp(l) {
+  if (!l || !l.ok) return "";
+  const t = l.v;
+  if (t >= 32 && t <= 35) return "en el óptimo";
+  if (t >= 28 && t < 32) return "abajo del óptimo";
+  if (t > 35 && t <= 38) return "arriba del óptimo";
+  return t > 38 ? "peligro de daño" : "demasiado frío";
+}
+
+function notaPh(l) {
+  if (!l || !l.ok) return "";
+  if (l.v < 8.5) return "alarma: posible contaminación";
+  if (l.v < 9.5) return "abajo del rango";
+  if (l.v > 10.5) return "arriba del rango";
+  return "en rango";
+}
+
+const ICONOS = { on: "●", off: "○" };
+
+function pintarReles(r) {
+  const filas = [
+    ["Luz", r.luz], ["Bomba", r.bomba], ["Calentador", r.calentador],
+  ];
+  $("reles").innerHTML = filas.map(([nombre, on]) =>
+    '<span class="rele"><span class="marca" style="color:' +
+    (on ? "var(--bien)" : "var(--tinta-3)") + '">' +
+    (on ? ICONOS.on : ICONOS.off) + '</span>' + nombre + ': ' +
+    (on ? "encendido" : "apagado") + '</span>'
+  ).join("");
+}
+
+function pintarEstado(d) {
+  const bits = d.alarmas_bits | 0;
+  let color = "var(--bien)", texto = "Todo en orden";
+  if (bits & 0x08) { color = "var(--critico)"; texto = "Sobretemperatura"; }
+  else if (bits & 0x01) { color = "var(--critico)"; texto = "pH bajo: posible contaminación"; }
+  else if (bits & 0x10) { color = "var(--grave)"; texto = "Bomba parada"; }
+  else if (bits & 0x04) { color = "var(--grave)"; texto = "Sensor de temperatura sin lectura"; }
+  else if (bits & 0x02) { color = "var(--aviso)"; texto = "Temperatura fuera de rango"; }
+  else if (bits & 0x20) { color = "var(--aviso)"; texto = "Sin hora: fotoperiodo por respaldo"; }
+  if (d.mantenimiento) texto += " · en mantenimiento";
+  $("estado-punto").style.background = color;
+  $("estado-texto").textContent = texto;
+}
+
+function empujar(serie, lectura) {
+  if (lectura && lectura.ok) {
+    serie.push(Number(lectura.v));
+    if (serie.length > MAX_PUNTOS) serie.shift();
+  }
+}
+
+function duracion(s) {
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600),
+        m = Math.floor((s % 3600) / 60);
+  if (d) return d + " d " + h + " h";
+  if (h) return h + " h " + m + " min";
+  return m + " min";
+}
+
+async function actualizar() {
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    fallos = 0;
+    $("aviso").classList.remove("visible");
+
+    const s = d.sensores;
+    $("tarjetas").innerHTML =
+      tarjeta("CO₂ cuarto", s.co2_entrada, 0, "ppm", "") +
+      tarjeta("Temp. cultivo", s.temp_cultivo, 1, "°C", notaTemp(s.temp_cultivo)) +
+      tarjeta("pH", s.ph, 2, "", notaPh(s.ph)) +
+      tarjeta("Luz", s.lux, 0, "lux",
+              s.lux && s.lux.ok && s.lux.v > 8000 ? "en rango de cultivo" : "") +
+      tarjeta("Humedad", s.humedad, 0, "%", "");
+
+    pintarReles(d.reles);
+    pintarEstado(d);
+
+    empujar(historial.co2, s.co2_entrada);
+    empujar(historial.temp, s.temp_cultivo);
+
+    const css = getComputedStyle(document.documentElement);
+    dibujarLinea($("gr-co2"), historial.co2,
+                 css.getPropertyValue("--serie-co2").trim(), 0, " ppm");
+    dibujarLinea($("gr-temp"), historial.temp,
+                 css.getPropertyValue("--serie-temp").trim(), 1, " °C");
+
+    $("pie-uptime").textContent = "Encendido hace " + duracion(d.uptime_s);
+    $("pie-registro").textContent = d.registro
+      ? "Bitácora: " + (d.registro_bytes / 1024).toFixed(0) + " KB"
+      : "Sin microSD";
+    $("pie-wifi").textContent = "WiFi " + d.rssi + " dBm";
+  } catch (e) {
+    if (++fallos >= 2) {
+      $("aviso").classList.add("visible");
+      $("estado-punto").style.background = "var(--tinta-3)";
+      $("estado-texto").textContent = "Sin conexión";
+    }
+  }
+}
+
+$("btn-tema").addEventListener("click", () => {
+  const raiz = document.documentElement;
+  const oscuro = raiz.getAttribute("data-theme") === "dark" ||
+    (!raiz.hasAttribute("data-theme") &&
+     matchMedia("(prefers-color-scheme: dark)").matches);
+  raiz.setAttribute("data-theme", oscuro ? "light" : "dark");
+  actualizar();
+});
+
+$("btn-mant").addEventListener("click", async () => {
+  await fetch("/api/mantenimiento", { method: "POST" });
+  actualizar();
+});
+
+actualizar();
+setInterval(actualizar, INTERVALO_MS);
+</script>
+</body>
+</html>
