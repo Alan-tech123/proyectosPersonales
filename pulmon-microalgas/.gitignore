@@ -20,3 +20,6 @@ analisis/datos/*.csv
 
 # Sistema
 .DS_Store
+
+# Binarios de las pruebas nativas
+firmware/pulmon-esp32/test/test_control/test_control
