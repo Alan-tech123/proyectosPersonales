@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema de la ventana (se ve antes de que cargue Compose). Los colores de la app están en ui/Theme.kt. -->
+    <style name="Theme.RegistroVentas" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
