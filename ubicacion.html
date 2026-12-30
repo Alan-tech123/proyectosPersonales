@@ -12,25 +12,30 @@ button,a.btn{display:block;width:100%;box-sizing:border-box;padding:16px;margin:
 </head>
 <body>
 <h1>Te piden tu ubicación</h1>
-<p>Quien te envió este enlace quiere saber dónde estás. Solo se compartirá si aceptas y la envías. Si no conoces a esa persona, cierra esta página.</p>
+<p>Quien te envió este enlace quiere saber dónde estás. Solo se compartirá si aceptas el permiso y pulsas Enviar en WhatsApp. Si no conoces a esa persona, cierra esta página.</p>
 <button id="obtener">Obtener mi ubicación</button>
 <p id="estado" role="status"></p>
 <a id="enviar" class="btn" hidden>Enviar por WhatsApp</a>
 <script>
 const $ = id => document.getElementById(id);
+// El número va en el enlace (?n=codigo_de_pais+numero) para no publicarlo en el código
+const numero = (new URLSearchParams(location.search).get('n') || '').replace(/\D/g, '');
+if (numero) $('estado').textContent = 'La enviarás al número +' + numero;
 $('obtener').onclick = () => {
   if (!navigator.geolocation) return $('estado').textContent = 'Tu navegador no permite obtener la ubicación.';
   $('estado').textContent = 'Buscando...';
   navigator.geolocation.getCurrentPosition(p => {
     const {latitude: lat, longitude: lon, accuracy} = p.coords;
     const texto = `Mi ubicación: https://maps.google.com/?q=${lat},${lon}`;
-    $('estado').textContent = `Lista (precisión aprox. ${Math.round(accuracy)} m). Toca el botón y elige a quién enviarla.`;
-    $('enviar').href = 'https://wa.me/?text=' + encodeURIComponent(texto);
+    $('estado').textContent = `Lista (precisión aprox. ${Math.round(accuracy)} m). Pulsa Enviar en WhatsApp.`;
+    $('enviar').href = `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
     $('enviar').hidden = false;
+    if (numero) location.href = $('enviar').href;
   }, () => {
     $('estado').textContent = 'No se pudo obtener. Revisa que el permiso de ubicación esté activado.';
   }, {enableHighAccuracy: true, timeout: 15000});
 };
+$('obtener').click();
 </script>
 </body>
 </html>
