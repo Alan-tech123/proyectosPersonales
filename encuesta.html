@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Encuesta</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:420px;margin:40px auto;padding:0 20px}
+select,textarea,button{width:100%;box-sizing:border-box;padding:12px;margin:6px 0 16px;font-size:16px}
+button{border:0;border-radius:10px;background:#128c4a;color:#fff}
+</style>
+</head>
+<body>
+<h1>Encuesta</h1>
+<p>Al enviar tus respuestas registraremos también tu ubicación aproximada (unos 100 m) para saber de qué zonas responden. No pedimos tu nombre.</p>
+<form id="form">
+  <!-- Cambia aquí las preguntas. Cada campo necesita un "name". -->
+  <label>¿Cómo calificas el servicio en tu zona?
+    <select name="calificacion" required>
+      <option value="">Elige una opción</option>
+      <option>Bueno</option><option>Regular</option><option>Malo</option>
+    </select>
+  </label>
+  <label>Comentarios
+    <textarea name="comentarios" rows="3" maxlength="500"></textarea>
+  </label>
+  <button>Aceptar y enviar</button>
+</form>
+<p id="estado" role="status"></p>
+<script>
+// Pega aquí la URL de tu aplicación web de Apps Script (termina en /exec)
+const DESTINO = 'PEGA_AQUI_TU_URL';
+const form = document.getElementById('form');
+const estado = document.getElementById('estado');
+const boton = form.querySelector('button');
+
+const ubicar = () => new Promise(resolve => {
+  if (!navigator.geolocation) return resolve({});
+  navigator.geolocation.getCurrentPosition(
+    p => resolve({lat: p.coords.latitude.toFixed(3), lon: p.coords.longitude.toFixed(3)}),
+    () => resolve({}),
+    {timeout: 15000});
+});
+
+form.onsubmit = async e => {
+  e.preventDefault();
+  boton.disabled = true;
+  estado.textContent = 'Enviando...';
+  const datos = {...Object.fromEntries(new FormData(form)), ...await ubicar()};
+  try {
+    const r = await fetch(DESTINO, {method: 'POST', body: JSON.stringify(datos)});
+    if (!(await r.json()).ok) throw new Error();
+    form.hidden = true;
+    estado.textContent = datos.lat ? '¡Gracias! Recibimos tu respuesta.' : '¡Gracias! Recibimos tu respuesta, sin ubicación.';
+  } catch {
+    boton.disabled = false;
+    estado.textContent = 'No se pudo enviar. Inténtalo de nuevo.';
+  }
+};
+</script>
+</body>
+</html>
